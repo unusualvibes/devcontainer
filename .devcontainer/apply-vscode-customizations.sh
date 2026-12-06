@@ -61,8 +61,16 @@ install_code_server_extensions() {
   local code_server=$1
   shift
 
+  # Skip what's already there: each --install-extension hits the network, and
+  # code-server updates installed extensions itself.
+  local installed
+  installed=$("$code_server" --list-extensions 2>/dev/null | tr '[:upper:]' '[:lower:]')
+
   local extension
   for extension in "$@"; do
+    if grep -qxF "${extension,,}" <<<"$installed"; then
+      continue
+    fi
     if "$code_server" --install-extension "$extension" --force >/dev/null 2>&1; then
       log "installed extension $extension"
     else

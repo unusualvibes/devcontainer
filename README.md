@@ -10,7 +10,7 @@ Every push to `main` publishes a multi-platform image for `linux/amd64` and `lin
 ghcr.io/unusualvibes/devcontainer:latest
 ```
 
-Pull requests build both platforms without publishing them. Version tags such as `v1.2.3` additionally publish `1.2.3` and `1.2`, and every published build gets a `sha-...` tag. Use a version or SHA tag instead of `latest` when reproducibility matters.
+Each platform is built on a native runner and the two are merged into one manifest. Pull requests build both platforms without publishing them. Version tags such as `v1.2.3` additionally publish `1.2.3` and `1.2`, and every published build gets a `sha-...` tag. Use a version or SHA tag instead of `latest` when reproducibility matters.
 
 The first published package may be private. In the repository's package settings, make it public for unauthenticated Kubernetes pulls, or configure an `imagePullSecret` on the workspace Pod.
 
@@ -43,8 +43,8 @@ env {
 
 Coder's envbuilder builds the image from this repo's `Dockerfile` at workspace-start time. A few things differ from a standard devcontainer setup:
 
-- **VS Code customizations are applied manually.** envbuilder does not inject `customizations.vscode` into code-server's user-data directory, so `postStartCommand` runs `apply-vscode-customizations` to merge settings and install extensions on every start.
-- **SSH host keys** are regenerated at start time by the same script (`ssh-keygen -A`).
+- **VS Code customizations are applied manually.** envbuilder does not inject `customizations.vscode` into code-server's user-data directory, so `postStartCommand` runs `apply-vscode-customizations` to merge settings and install any missing extensions on every start.
+- **SSH host keys** are not baked into the image. They're generated per container: by the same script (`ssh-keygen -A`), and by `sudo service ssh start` for envbox, which doesn't run `postStartCommand`.
 - **No Docker socket is required.** envbuilder handles image building inside the Coder workspace.
 
 ## Environment variables
@@ -76,4 +76,4 @@ The `Dockerfile` exposes these `ARGs` if you need to pin different versions:
 
 ## User-level installs
 
-User tools (Rust toolchain, Go binaries, npm globals, Python tools, Starship, tmux plugins) are installed in parallel during the Docker build via [cgr](https://github.com/commandgraph/cgr), a dependency-aware command runner. The install graph lives in `.devcontainer/install.cgr`.
+User tools (Rust toolchain, Go binaries, npm globals, Python tools, Starship, tmux plugins) are installed in parallel during the Docker build via [cgr](https://github.com/commandgraph/cgr), a dependency-aware command runner. The install graph lives in `.devcontainer/install.cgr`. Python tools other than `uv` are managed with `uv tool`. Download caches are removed in the same layer, and `rust-docs` is left out, to keep the image small (`rustup component add rust-docs` restores it).
