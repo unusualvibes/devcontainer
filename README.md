@@ -77,3 +77,23 @@ The `Dockerfile` exposes these `ARGs` if you need to pin different versions:
 ## User-level installs
 
 User tools (Rust toolchain, Go binaries, npm globals, Python tools, Starship, tmux plugins) are installed in parallel during the Docker build via [cgr](https://github.com/commandgraph/cgr), a dependency-aware command runner. The install graph lives in `.devcontainer/install.cgr`. Python tools other than `uv` are managed with `uv tool`. Download caches are removed in the same layer, and `rust-docs` is left out, to keep the image small (`rustup component add rust-docs` restores it).
+
+## Coder editor recovery
+
+The envbuilder post-start hook launches a single background monitor as coder.
+It waits for Coder to install and start code-server on 127.0.0.1 port 13337.
+Once it observes a healthy editor, it records the launch arguments in memory.
+After the editor exits and three consecutive ten-second checks get connection
+refusals, it relaunches the editor with those arguments from /workspaces.
+Retries back off from one to fifteen minutes. Slow or live editors are left alone.
+
+Check ~/.local/state/code-server-watch/monitor.log for health and memory samples
+every minute. Look for armed=True. The monitor warns at 3584 MiB of resident
+memory for the largest editor Node process. This measures RSS, which includes
+memory outside the JavaScript heap. Monitor logs rotate at 1 MiB with three
+backups. Restarted editor output goes to editor.log in the same directory.
+
+For a running Coder workspace, start the monitor from this checkout with
+`nohup python3 .devcontainer/code-server-watch.py </dev/null >/dev/null 2>&1 &`.
+Rebuild the devcontainer to install the hook for future workspace starts.
+Environments that skip postStartCommand need a separate launch hook.

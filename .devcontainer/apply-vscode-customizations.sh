@@ -79,6 +79,11 @@ install_code_server_extensions() {
   done
 }
 
+# Coder installs the editor asynchronously. Detach before extension setup.
+if [[ $(id -un) == coder ]]; then
+  nohup python3 /usr/local/bin/code-server-watch.py </dev/null >/dev/null 2>&1 &
+fi
+
 sudo ssh-keygen -A 2>/dev/null || true
 sudo sysctl -w fs.inotify.max_user_watches=524288
 merge_settings "$HOME/.local/share/code-server/User/settings.json"

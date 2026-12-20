@@ -87,4 +87,5 @@ RUN echo 'export PATH="/usr/local/go/bin:$GOPATH/bin:$HOME/.cargo/bin:$HOME/.npm
 # Last, so editing them doesn't rebuild the toolchain layer.
 COPY tmux.conf /etc/tmux.conf
 COPY apply-vscode-customizations.sh /usr/local/bin/apply-vscode-customizations
+COPY code-server-watch.py /usr/local/bin/code-server-watch.py
 COPY --chown=coder:coder starship.toml /home/coder/.config/starship.toml
